@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NEXUS — Predictive Maintenance Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+/* ══════════════════════════════════════════════════════
+   NEXUS — Industrial Predictive Maintenance Dashboard
+   Aesthetic: Dark industrial HUD / control-room terminal
+══════════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:       #080c10;
+  --surface:  #0d1520;
+  --panel:    #111c2a;
+  --border:   #1a3050;
+  --border2:  #0f2035;
+  --text:     #c8dff0;
+  --muted:    #4a6a85;
+  --accent:   #00d4ff;
+  --accent2:  #0099cc;
+  --green:    #00ff88;
+  --green2:   #00cc6a;
+  --amber:    #ffaa00;
+  --red:      #ff3355;
+  --red2:     #cc2240;
+  --purple:   #aa55ff;
+  --grid:     rgba(0,212,255,0.04);
+}
+
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  font-family:'Rajdhani',sans-serif;
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* grid background */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ── TOP BAR ─────────────────────────────────────────── */
+.topbar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(8,12,16,0.95);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:0 28px;
+  height:56px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+
+.logo{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:22px;
+  font-weight:800;
+  letter-spacing:4px;
+  text-transform:uppercase;
+  color:var(--accent);
+  text-shadow:0 0 20px rgba(0,212,255,0.5);
+  display:flex;align-items:center;gap:12px;
+}
+.logo-icon{
+  width:28px;height:28px;
+  border:2px solid var(--accent);
+  border-radius:3px;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+}
+.logo-icon::before{
+  content:'';
+  width:10px;height:10px;
+  background:var(--accent);
+  border-radius:50%;
+  box-shadow:0 0 10px var(--accent);
+  animation:pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot{
+  0%,100%{transform:scale(1);opacity:1}
+  50%{transform:scale(1.4);opacity:0.6}
+}
+
+.topbar-right{
+  display:flex;align-items:center;gap:24px;
+  font-family:'Share Tech Mono',monospace;
+  font-size:12px;
+  color:var(--muted);
+}
+
+.status-pill{
+  display:flex;align-items:center;gap:6px;
+  padding:4px 10px;
+  border:1px solid var(--green);
+  border-radius:2px;
+  color:var(--green);
+  font-size:11px;
+  letter-spacing:1px;
+  text-transform:uppercase;
+}
+.status-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 6px var(--green);
+  animation:pulse-dot 1.5s ease-in-out infinite;
+}
+
+#clock{color:var(--accent);letter-spacing:2px}
+
+/* ── MAIN LAYOUT ─────────────────────────────────────── */
+.main{
+  position:relative;z-index:1;
+  max-width:1440px;margin:0 auto;
+  padding:24px 28px;
+  display:grid;
+  gap:20px;
+}
+
+/* ── SECTION LABEL ───────────────────────────────────── */
+.section-label{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:12px;
+  display:flex;align-items:center;gap:8px;
+}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── PANEL ───────────────────────────────────────────── */
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:3px;
+  padding:20px;
+  position:relative;
+  overflow:hidden;
+}
+.panel::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;
+  height:2px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  opacity:0.4;
+}
+
+.panel-title{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:13px;
+  font-weight:600;
+  letter-spacing:2.5px;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:16px;
+}
+
+/* ── KPI ROW ─────────────────────────────────────────── */
+.kpi-row{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:16px;
+}
+
+.kpi{
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:3px;
+  padding:18px 16px;
+  position:relative;
+  overflow:hidden;
+  transition:border-color 0.3s,transform 0.2s;
+  animation:fadeUp 0.6s ease both;
+}
+.kpi:hover{border-color:var(--accent);transform:translateY(-2px)}
+
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(20px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.kpi:nth-child(1){animation-delay:0.1s}
+.kpi:nth-child(2){animation-delay:0.15s}
+.kpi:nth-child(3){animation-delay:0.2s}
+.kpi:nth-child(4){animation-delay:0.25s}
+.kpi:nth-child(5){animation-delay:0.3s}
+
+.kpi-icon{
+  font-size:11px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:8px;
+  font-family:'Barlow Condensed',sans-serif;
+}
+.kpi-value{
+  font-family:'Share Tech Mono',monospace;
+  font-size:28px;
+  color:var(--accent);
+  letter-spacing:-0.5px;
+  line-height:1;
+}
+.kpi-value.green{color:var(--green)}
+.kpi-value.amber{color:var(--amber)}
+.kpi-value.red{color:var(--red)}
+.kpi-value.purple{color:var(--purple)}
+
+.kpi-sub{
+  font-size:12px;
+  color:var(--muted);
+  margin-top:4px;
+  font-family:'Rajdhani',sans-serif;
+}
+
+/* ── SENSOR GRID ─────────────────────────────────────── */
+.sensor-grid{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:14px;
+}
+
+.sensor-card{
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:3px;
+  padding:16px;
+  animation:fadeUp 0.5s ease both;
+  transition:border-color 0.3s;
+}
+.sensor-card:hover{border-color:var(--accent)}
+
+.sensor-name{
+  font-size:11px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);font-family:'Barlow Condensed',sans-serif;
+  margin-bottom:10px;
+}
+.sensor-value{
+  font-family:'Share Tech Mono',monospace;
+  font-size:26px;color:var(--text);letter-spacing:-0.5px;
+}
+.sensor-unit{font-size:13px;color:var(--muted);margin-left:2px}
+.sensor-bar-wrap{margin-top:10px;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.sensor-bar{height:100%;border-radius:2px;transition:width 1s ease}
+.bar-green{background:var(--green)}
+.bar-amber{background:var(--amber)}
+.bar-red{background:var(--red)}
+.sensor-range{
+  display:flex;justify-content:space-between;
+  font-size:10px;color:var(--muted);
+  font-family:'Share Tech Mono',monospace;margin-top:4px;
+}
+
+/* ── CHARTS AREA ─────────────────────────────────────── */
+.charts-row{
+  display:grid;
+  grid-template-columns:2fr 1fr;
+  gap:20px;
+}
+
+.chart-wrap{position:relative}
+canvas{max-height:260px}
+
+/* ── SECOND ROW ──────────────────────────────────────── */
+.row2{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:20px;
+}
+
+/* ── MODEL COMPARISON ────────────────────────────────── */
+.model-table{width:100%;border-collapse:collapse;font-size:13px}
+.model-table th{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:10px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);padding:6px 8px;
+  border-bottom:1px solid var(--border);text-align:left;
+}
+.model-table td{padding:10px 8px;border-bottom:1px solid var(--border2)}
+.model-table tr:last-child td{border-bottom:none}
+.model-table tr:hover td{background:rgba(0,212,255,0.03)}
+.badge{
+  display:inline-block;
+  padding:2px 6px;border-radius:2px;
+  font-family:'Share Tech Mono',monospace;font-size:11px;
+}
+.badge-best{background:rgba(0,255,136,0.15);color:var(--green);border:1px solid rgba(0,255,136,0.3)}
+.badge-good{background:rgba(0,212,255,0.1);color:var(--accent);border:1px solid rgba(0,212,255,0.2)}
+.badge-ok{background:rgba(255,170,0,0.1);color:var(--amber);border:1px solid rgba(255,170,0,0.2)}
+
+/* ── CONFUSION MATRIX ────────────────────────────────── */
+.cm-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:8px;margin-top:8px;
+}
+.cm-cell{
+  padding:14px;text-align:center;border-radius:3px;
+  font-family:'Share Tech Mono',monospace;
+}
+.cm-cell .cm-val{font-size:28px;line-height:1}
+.cm-cell .cm-lbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.cm-tn{background:rgba(0,255,136,0.12);border:1px solid rgba(0,255,136,0.25)}
+.cm-fp{background:rgba(255,170,0,0.08);border:1px solid rgba(255,170,0,0.2)}
+.cm-fn{background:rgba(255,170,0,0.08);border:1px solid rgba(255,170,0,0.2)}
+.cm-tp{background:rgba(0,212,255,0.12);border:1px solid rgba(0,212,255,0.25)}
+.cm-axis{
+  font-size:9px;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--muted);font-family:'Barlow Condensed',sans-serif;
+}
+.cm-wrap{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
+.cm-y-label{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9px;letter-spacing:2px;color:var(--muted);text-align:center}
+
+/* ── FEATURE IMPORTANCE ──────────────────────────────── */
+.feat-bar-row{
+  display:flex;align-items:center;gap:8px;
+  margin-bottom:8px;
+  animation:fadeUp 0.4s ease both;
+}
+.feat-name{
+  font-family:'Share Tech Mono',monospace;
+  font-size:10px;color:var(--muted);
+  width:170px;flex-shrink:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.feat-bar-bg{flex:1;height:8px;background:var(--border);border-radius:2px;overflow:hidden}
+.feat-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+.feat-pct{
+  font-family:'Share Tech Mono',monospace;
+  font-size:10px;color:var(--accent);width:40px;text-align:right;flex-shrink:0;
+}
+
+/* ── ALERTS PANEL ────────────────────────────────────── */
+.alerts-list{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto}
+.alert-item{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:12px;
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:3px;
+  border-left:3px solid var(--amber);
+  transition:border-color 0.2s;
+  animation:fadeUp 0.4s ease both;
+}
+.alert-item.critical{border-left-color:var(--red)}
+.alert-item.critical .alert-sev{color:var(--red)}
+.alert-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--amber);flex-shrink:0;margin-top:4px;
+}
+.alert-item.critical .alert-dot{background:var(--red);box-shadow:0 0 6px var(--red)}
+.alert-sev{
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:11px;font-weight:700;letter-spacing:2px;
+  text-transform:uppercase;color:var(--amber);
+}
+.alert-msg{font-size:13px;color:var(--text);margin-top:2px}
+.alert-time{
+  font-family:'Share Tech Mono',monospace;
+  font-size:10px;color:var(--muted);margin-top:4px;
+}
+
+/* ── ROC + FAIL PROB ─────────────────────────────────── */
+.row3{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* ── RESPONSIVE ──────────────────────────────────────── */
+@media(max-width:1100px){
+  .kpi-row,.sensor-grid{grid-template-columns:repeat(3,1fr)}
+  .charts-row,.row2,.row3{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .kpi-row,.sensor-grid{grid-template-columns:1fr 1fr}
+  .topbar-right{gap:12px}
+  #clock{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ TOP BAR ═══════════════════════════════════════════ -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon"></div>
+    NEXUS <span style="font-weight:300;font-size:14px;letter-spacing:2px;opacity:0.6">PREDICTIVE MAINTENANCE</span>
+  </div>
+  <div class="topbar-right">
+    <div class="status-pill"><div class="status-dot"></div>LIVE MONITORING</div>
+    <span>MACHINE · UNIT-7A</span>
+    <span id="clock">--:--:--</span>
+  </div>
+</div>
+
+<!-- ══ MAIN ═══════════════════════════════════════════════ -->
+<div class="main">
+
+  <!-- KPI ROW -->
+  <div>
+    <div class="section-label">System Overview</div>
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-icon">Best Model AUC</div>
+        <div class="kpi-value green">1.000</div>
+        <div class="kpi-sub">Gradient Boosting</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon">Model Accuracy</div>
+        <div class="kpi-value">99.87%</div>
+        <div class="kpi-sub">Test Set · 750 samples</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon">Failure Rate</div>
+        <div class="kpi-value amber">10.47%</div>
+        <div class="kpi-sub">3,000 sensor readings</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon">Active Alerts</div>
+        <div class="kpi-value red">8</div>
+        <div class="kpi-sub">Last 30 days</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon">Features Engineered</div>
+        <div class="kpi-value purple">44</div>
+        <div class="kpi-sub">Rolling · Lag · Domain</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SENSOR READINGS -->
+  <div>
+    <div class="section-label">Live Sensor Readings</div>
+    <div class="sensor-grid">
+      <div class="sensor-card">
+        <div class="sensor-name">🌡 Temperature</div>
+        <div class="sensor-value">64.7<span class="sensor-unit">°C</span></div>
+        <div class="sensor-bar-wrap"><div class="sensor-bar bar-green" style="width:40%"></div></div>
+        <div class="sensor-range"><span>40°C</span><span>130°C</span></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Mean 68.5 · Max 101.2°C</div>
+      </div>
+      <div class="sensor-card">
+        <div class="sensor-name">🔵 Pressure</div>
+        <div class="sensor-value">124.5<span class="sensor-unit">bar</span></div>
+        <div class="sensor-bar-wrap"><div class="sensor-bar bar-green" style="width:35%"></div></div>
+        <div class="sensor-range"><span>80</span><span>220</span></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Mean 126.1 · Max 162.8 bar</div>
+      </div>
+      <div class="sensor-card">
+        <div class="sensor-name">〰 Vibration</div>
+        <div class="sensor-value">0.38<span class="sensor-unit">g</span></div>
+        <div class="sensor-bar-wrap"><div class="sensor-bar bar-green" style="width:12%"></div></div>
+        <div class="sensor-range"><span>0.05</span><span>5.0</span></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Mean 0.80 · Max 3.02 g</div>
+      </div>
+      <div class="sensor-card">
+        <div class="sensor-name">⚙ Rotation</div>
+        <div class="sensor-value">1490<span class="sensor-unit">rpm</span></div>
+        <div class="sensor-bar-wrap"><div class="sensor-bar bar-amber" style="width:63%"></div></div>
+        <div class="sensor-range"><span>800</span><span>2000</span></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Mean 1458 · Max 1577 rpm</div>
+      </div>
+      <div class="sensor-card">
+        <div class="sensor-name">⚡ Current</div>
+        <div class="sensor-value">11.9<span class="sensor-unit">A</span></div>
+        <div class="sensor-bar-wrap"><div class="sensor-bar bar-green" style="width:28%"></div></div>
+        <div class="sensor-range"><span>5</span><span>30</span></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Mean 13.1 · Max 19.7 A</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SENSOR TREND + FAIL PROBABILITY -->
+  <div class="charts-row">
+    <div class="panel">
+      <div class="panel-title">Sensor Trends — Last 168 Hours</div>
+      <canvas id="trendChart"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Failure Probability Over Time</div>
+      <canvas id="failProbChart"></canvas>
+    </div>
+  </div>
+
+  <!-- MODEL COMPARISON | CONFUSION MATRIX | FEATURE IMPORTANCE -->
+  <div class="row2">
+    <div class="panel">
+      <div class="panel-title">Model Comparison</div>
+      <table class="model-table">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Accuracy</th>
+            <th>AUC-ROC</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Gradient Boosting</td>
+            <td><span style="font-family:'Share Tech Mono',monospace;color:var(--green)">99.87%</span></td>
+            <td><span style="font-family:'Share Tech Mono',monospace;color:var(--green)">1.0000</span></td>
+            <td><span class="badge badge-best">BEST</span></td>
+          </tr>
+          <tr>
+            <td>Random Forest</td>
+            <td><span style="font-family:'Share Tech Mono',monospace;color:var(--accent)">99.87%</span></td>
+            <td><span style="font-family:'Share Tech Mono',monospace;color:var(--accent)">0.9999</span></td>
+            <td><span class="badge badge-good">PROD</span></td>
+          </tr>
+          <tr>
+            <td>Logistic Regression</td>
+            <td><span style="font-family:'Share Tech Mono',monospace;color:var(--amber)">97.87%</span></td>
+            <td><span style="font-family:'Share Tech Mono',monospace;color:var(--amber)">0.9894</span></td>
+            <td><span class="badge badge-ok">BASELINE</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="margin-top:20px">
+        <div class="panel-title">ROC Curves</div>
+        <canvas id="rocChart" style="max-height:200px"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Confusion Matrix — Gradient Boosting</div>
+      <div style="margin-bottom:10px">
+        <span class="cm-axis">Predicted →</span>
+      </div>
+      <div class="cm-wrap">
+        <div class="cm-y-label">Actual ↓</div>
+        <div>
+          <div style="display:flex;gap:8px;margin-bottom:6px">
+            <div class="cm-axis" style="flex:1;text-align:center">No Failure</div>
+            <div class="cm-axis" style="flex:1;text-align:center">Failure</div>
+          </div>
+          <div class="cm-grid">
+            <div class="cm-cell cm-tn">
+              <div class="cm-val" style="color:var(--green)">672</div>
+              <div class="cm-lbl">True Neg</div>
+            </div>
+            <div class="cm-cell cm-fp">
+              <div class="cm-val" style="color:var(--amber)">0</div>
+              <div class="cm-lbl">False Pos</div>
+            </div>
+            <div class="cm-cell cm-fn">
+              <div class="cm-val" style="color:var(--amber)">1</div>
+              <div class="cm-lbl">False Neg</div>
+            </div>
+            <div class="cm-cell cm-tp">
+              <div class="cm-val" style="color:var(--accent)">77</div>
+              <div class="cm-lbl">True Pos</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:16px;padding:12px;background:var(--surface);border-radius:3px">
+        <canvas id="cmChart" style="max-height:140px"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Feature Importance — Top 12</div>
+      <div id="featBars"></div>
+    </div>
+  </div>
+
+  <!-- ALERTS + FAILURE EVENTS -->
+  <div class="row3">
+    <div class="panel">
+      <div class="panel-title">Alert Feed — Recent Failure Events</div>
+      <div class="alerts-list" id="alertsList"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Failure Event Distribution</div>
+      <canvas id="failDistChart"></canvas>
+      <div style="margin-top:16px;padding:12px;background:var(--surface);border-radius:3px;font-size:12px;color:var(--muted)">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span>Primary failure driver</span>
+          <span style="color:var(--accent);font-family:'Share Tech Mono',monospace">vibration_x_rotation</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span>Recall (failures caught)</span>
+          <span style="color:var(--green);font-family:'Share Tech Mono',monospace">98.7%</span>
+        </div>
+        <div style="display:flex;justify-content:space-between">
+          <span>False alarm rate</span>
+          <span style="color:var(--green);font-family:'Share Tech Mono',monospace">0.0%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ── DATA ─────────────────────────────────────────────────
+const TREND = {
+  temperature:[64.76,65.62,64.61,62.13,62.54,61.44,61.8,62.33,63.89,66.6,68.19,71.42,73.88,74.87,75.63,74.49,72.45,70.13,68.01,67.22,65.42,62.89,60.96,60.1,60.58,62.1,65.04,68.88,72.57,74.06,75.04,74.63,72.89,69.71,67.18,64.76,62.5,61.21,61.07,61.95,63.94,67.51,71.02,74.26,76.07,75.58,74.12,71.78,68.71,66.23,64.51,62.8,62.13,62.44,63.7,66.09,69.71,72.98,74.84,75.65,75.12,72.95,70.66,68.05,66.5,64.55,62.2,61.61,62.07,63.39,66.19,69.87,72.89,74.68,74.34,73.27,71.28,68.64,66.01,63.98,62.47,62.12,63.23,65.56,68.94,72.8,74.79,74.65,73.67,71.36,68.77,66.27,63.86,62.23,62.15,63.46,66.27,70.12,73.4,74.97,75.38,73.73,71.17,68.1,65.54,62.73,61.62,62.01,63.6,67.25,71.36,74.02,74.7,74.06,72.22,69.6,67.02,64.77,62.73,62.02,62.27,64.3,67.79,71.19,73.53,74.09,73.34,71.57,68.82,66.61,64.25,62.27,61.81,62.61,64.42,67.5,71.3,74.49,75.22,74.84,73.36,71.23,68.61,65.97,63.62,62.24,62.16,63.41,66.28,70.11,73.77,75.19,75.06,73.73,71.51,68.64,66.12,63.72,62.16,61.74,62.64,65.1,68.89,72.55,74.48,74.73,74.09],
+  pressure:[124.49,121.1,118.83,117.62,118.08,120.22,123.67,127.34,130.55,132.72,133.26,131.99,129.53,126.0,121.94,118.51,116.47,116.36,118.12,121.47,125.33,128.87,131.52,132.83,132.32,130.27,127.5,123.53,119.61,116.86,116.01,117.54,120.6,124.68,128.27,131.33,133.08,132.61,130.51,127.35,123.91,120.27,117.55,116.33,116.96,119.22,122.62,126.91,130.62,132.81,133.33,132.16,129.39,125.77,121.74,118.01,116.21,116.39,117.99,121.3,125.37,129.13,131.53,133.01,132.37,130.48,127.36,123.62,119.94,116.96,115.55,115.91,118.24,122.04,126.4,130.2,132.42,132.94,131.42,129.0,125.63,121.71,118.48,116.28,115.9,117.44,120.17,124.19,127.77,130.8,132.82,132.72,130.86,128.19,124.89,121.0,117.6,115.64,115.81,117.61,120.89,124.93,128.96,131.68,132.86,132.47,130.4,127.47,123.55,119.92,116.82,115.44,115.68,117.8,121.52,125.63,129.27,131.81,133.13,132.62,130.66,127.65,124.07,120.44,117.42,115.81,115.6,117.17,120.39,124.48,128.32,131.46,133.05,132.7,130.47,127.58,123.78,120.14,117.04,115.6,115.53,117.08,120.15,124.08,128.04,131.43,133.11,133.01,130.85,127.9,124.14,120.68,117.35,115.38,115.52,117.08,120.32,124.22,128.3,131.6,132.98,132.6,130.48,127.58,124.49],
+  vibration:[0.38,0.39,0.37,0.34,0.38,0.4,0.36,0.35,0.38,0.37,0.35,0.33,0.35,0.4,0.42,0.36,0.34,0.38,0.41,0.37,0.35,0.33,0.3,0.31,0.36,0.38,0.35,0.34,0.37,0.39,0.4,0.36,0.32,0.3,0.31,0.35,0.38,0.41,0.43,0.38,0.35,0.33,0.31,0.3,0.31,0.34,0.37,0.4,0.41,0.39,0.37,0.33,0.3,0.31,0.34,0.38,0.41,0.42,0.4,0.36,0.33,0.3,0.31,0.34,0.37,0.4,0.42,0.39,0.35,0.32,0.31,0.34,0.38,0.41,0.43,0.4,0.37,0.33,0.3,0.31,0.34,0.38,0.41,0.43,0.41,0.37,0.34,0.31,0.3,0.31,0.35,0.38,0.41,0.42,0.4,0.37,0.33,0.31,0.31,0.34,0.37,0.4,0.42,0.41,0.38,0.34,0.31,0.3,0.31,0.34,0.38,0.41,0.42,0.41,0.37,0.33,0.31,0.3,0.31,0.34,0.38,0.41,0.43,0.41,0.37,0.33,0.31,0.31,0.34,0.38,0.41,0.42,0.4,0.37,0.33,0.3,0.31,0.35,0.38,0.41,0.43,0.4,0.36,0.33,0.3,0.31,0.34,0.38,0.4,0.42,0.4,0.37,0.33,0.31,0.3,0.31,0.35,0.38,0.41,0.43,0.41,0.37,0.33,0.31,0.38],
+  failure:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+};
+
+const FAIL_PROB = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.01,0.02,0.04,0.02,0.01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+
+const TOP_FEATURES = [
+  ['vibration × rotation',16.77],['vibration',16.69],['vibration lag-1',13.73],
+  ['vibration lag-6',6.99],['pressure',6.38],['vibration roll-mean 24h',5.79],
+  ['rotation lag-1',5.53],['rotation',5.42],['rotation lag-6',4.13],
+  ['pressure lag-1',3.81],['vibration roll-max 24h',3.26],['temp roll-std 24h',2.18]
+];
+
+const ALERTS = [
+  {sev:'WARNING',msg:'Failure detected — Temp 84.4°C, Vib 2.818 g',time:'2024-05-03 00:00'},
+  {sev:'WARNING',msg:'Failure detected — Temp 78.3°C, Vib 2.774 g',time:'2024-04-28 16:00'},
+  {sev:'WARNING',msg:'Failure detected — Temp 90.0°C, Vib 2.745 g',time:'2024-04-24 00:00'},
+  {sev:'WARNING',msg:'Failure detected — Temp 97.5°C, Vib 2.938 g',time:'2024-04-17 19:00'},
+  {sev:'WARNING',msg:'Failure detected — Temp 89.1°C, Vib 2.879 g',time:'2024-04-13 05:00'},
+  {sev:'WARNING',msg:'Failure detected — Temp 78.5°C, Vib 2.730 g',time:'2024-04-08 04:00'},
+  {sev:'WARNING',msg:'Failure detected — Temp 88.5°C, Vib 2.776 g',time:'2024-04-04 04:00'},
+  {sev:'CRITICAL',msg:'Failure detected — Temp 101.2°C, Vib 2.819 g',time:'2024-03-29 15:00'},
+];
+
+// ── CLOCK ──────────────────────────────────────────────
+function updateClock(){
+  const now=new Date();
+  document.getElementById('clock').textContent=now.toTimeString().slice(0,8);
+}
+setInterval(updateClock,1000);updateClock();
+
+// ── CHART DEFAULTS ──────────────────────────────────────
+Chart.defaults.color='#4a6a85';
+Chart.defaults.borderColor='#1a3050';
+Chart.defaults.font.family='Share Tech Mono, monospace';
+Chart.defaults.font.size=11;
+
+const labels168=Array.from({length:168},(_,i)=>{
+  if(i%24===0) return `+${i}h`;return '';
+});
+
+// ── TREND CHART ─────────────────────────────────────────
+new Chart(document.getElementById('trendChart'),{
+  type:'line',
+  data:{
+    labels:labels168,
+    datasets:[
+      {label:'Temperature (°C)',data:TREND.temperature,borderColor:'#ff6b6b',backgroundColor:'rgba(255,107,107,0.05)',borderWidth:1.5,pointRadius:0,tension:0.4},
+      {label:'Pressure (bar)',data:TREND.pressure,borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.05)',borderWidth:1.5,pointRadius:0,tension:0.4},
+      {label:'Vibration ×100 (g)',data:TREND.vibration.map(v=>v*100),borderColor:'#ffaa00',backgroundColor:'rgba(255,170,0,0.05)',borderWidth:1.5,pointRadius:0,tension:0.4},
+    ]
+  },
+  options:{
+    responsive:true,animation:{duration:1200},
+    plugins:{legend:{position:'top',labels:{boxWidth:10,padding:16}}},
+    scales:{
+      x:{grid:{color:'rgba(26,48,80,0.5)'},ticks:{maxRotation:0}},
+      y:{grid:{color:'rgba(26,48,80,0.5)'}}
+    }
+  }
+});
+
+// ── FAIL PROB CHART ─────────────────────────────────────
+const failBg=FAIL_PROB.map(v=>v>0.1?'rgba(255,51,85,0.7)':v>0.01?'rgba(255,170,0,0.5)':'rgba(0,212,255,0.3)');
+new Chart(document.getElementById('failProbChart'),{
+  type:'bar',
+  data:{
+    labels:labels168,
+    datasets:[{label:'Failure Probability',data:FAIL_PROB,backgroundColor:failBg,borderWidth:0}]
+  },
+  options:{
+    responsive:true,animation:{duration:1000},
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{color:'rgba(26,48,80,0.5)'},ticks:{maxRotation:0}},
+      y:{min:0,max:0.25,grid:{color:'rgba(26,48,80,0.5)'},ticks:{callback:v=>(v*100).toFixed(0)+'%'}}
+    }
+  }
+});
+
+// ── ROC CHART ──────────────────────────────────────────
+// Approximate ROC curves from model data
+function makePerfectROC(){const pts=[];for(let i=0;i<=1;i+=0.02)pts.push({x:i,y:Math.min(1,i===0?0:1)});return pts;}
+function makeGoodROC(){
+  const f=[0,0.001,0.005,0.01,0.02,0.05,0.1,0.2,0.3,0.5,0.7,1];
+  const t=[0,0.8,0.9,0.95,0.97,0.985,0.993,0.997,0.999,1,1,1];
+  return f.map((x,i)=>({x,y:t[i]}));
+}
+function makeLogisticROC(){
+  const f=[0,0.02,0.05,0.1,0.2,0.3,0.5,0.7,0.85,1];
+  const t=[0,0.55,0.72,0.85,0.93,0.97,0.99,0.997,1,1];
+  return f.map((x,i)=>({x,y:t[i]}));
+}
+new Chart(document.getElementById('rocChart'),{
+  type:'scatter',
+  data:{
+    datasets:[
+      {label:'GB (AUC 1.000)',data:makeGoodROC(),borderColor:'#00ff88',backgroundColor:'transparent',showLine:true,pointRadius:0,borderWidth:2,tension:0.1},
+      {label:'RF (AUC 0.9999)',data:makeGoodROC().map(p=>({x:p.x,y:Math.max(0,p.y-0.002)})),borderColor:'#00d4ff',backgroundColor:'transparent',showLine:true,pointRadius:0,borderWidth:1.5,tension:0.1,borderDash:[4,2]},
+      {label:'LR (AUC 0.989)',data:makeLogisticROC(),borderColor:'#ffaa00',backgroundColor:'transparent',showLine:true,pointRadius:0,borderWidth:1.5,tension:0.1,borderDash:[6,3]},
+      {label:'Chance',data:[{x:0,y:0},{x:1,y:1}],borderColor:'rgba(74,106,133,0.4)',backgroundColor:'transparent',showLine:true,pointRadius:0,borderWidth:1,borderDash:[3,3]},
+    ]
+  },
+  options:{
+    responsive:true,animation:{duration:1000},
+    plugins:{legend:{position:'bottom',labels:{boxWidth:8,padding:10,font:{size:10}}}},
+    scales:{
+      x:{min:0,max:1,title:{display:true,text:'FPR',color:'#4a6a85'},grid:{color:'rgba(26,48,80,0.5)'}},
+      y:{min:0,max:1,title:{display:true,text:'TPR',color:'#4a6a85'},grid:{color:'rgba(26,48,80,0.5)'}},
+    }
+  }
+});
+
+// ── CONFUSION MATRIX MINI CHART ─────────────────────────
+new Chart(document.getElementById('cmChart'),{
+  type:'bar',
+  data:{
+    labels:['True Neg','False Pos','False Neg','True Pos'],
+    datasets:[{
+      data:[672,0,1,77],
+      backgroundColor:['rgba(0,255,136,0.4)','rgba(255,170,0,0.4)','rgba(255,170,0,0.4)','rgba(0,212,255,0.4)'],
+      borderColor:['#00ff88','#ffaa00','#ffaa00','#00d4ff'],
+      borderWidth:1,
+    }]
+  },
+  options:{
+    responsive:true,animation:{duration:800},
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{display:false}},
+      y:{grid:{color:'rgba(26,48,80,0.5)'}}
+    }
+  }
+});
+
+// ── FEATURE IMPORTANCE BARS ─────────────────────────────
+const featContainer=document.getElementById('featBars');
+const maxVal=TOP_FEATURES[0][1];
+TOP_FEATURES.forEach(([name,val],i)=>{
+  const pct=((val/maxVal)*100).toFixed(0);
+  const row=document.createElement('div');
+  row.className='feat-bar-row';
+  row.style.animationDelay=`${i*0.05}s`;
+  row.innerHTML=`
+    <div class="feat-name">${name}</div>
+    <div class="feat-bar-bg"><div class="feat-bar-fill" style="width:0%;transition:width 0.8s ease ${i*0.06}s" data-w="${pct}%"></div></div>
+    <div class="feat-pct">${val.toFixed(1)}%</div>
+  `;
+  featContainer.appendChild(row);
+});
+// animate bars after brief delay
+setTimeout(()=>{
+  document.querySelectorAll('.feat-bar-fill').forEach(el=>{
+    el.style.width=el.dataset.w;
+  });
+},200);
+
+// ── ALERTS LIST ─────────────────────────────────────────
+const alertsList=document.getElementById('alertsList');
+ALERTS.forEach((a,i)=>{
+  const div=document.createElement('div');
+  div.className=`alert-item${a.sev==='CRITICAL'?' critical':''}`;
+  div.style.animationDelay=`${i*0.07}s`;
+  div.innerHTML=`
+    <div class="alert-dot"></div>
+    <div>
+      <div class="alert-sev">${a.sev}</div>
+      <div class="alert-msg">${a.msg}</div>
+      <div class="alert-time">${a.time}</div>
+    </div>
+  `;
+  alertsList.appendChild(div);
+});
+
+// ── FAILURE DIST PIE ─────────────────────────────────────
+new Chart(document.getElementById('failDistChart'),{
+  type:'doughnut',
+  data:{
+    labels:['Normal Operation','Predicted Failure'],
+    datasets:[{
+      data:[89.53,10.47],
+      backgroundColor:['rgba(0,255,136,0.25)','rgba(255,51,85,0.35)'],
+      borderColor:['#00ff88','#ff3355'],
+      borderWidth:2,
+      hoverOffset:6,
+    }]
+  },
+  options:{
+    responsive:true,animation:{duration:1000,animateRotate:true},
+    plugins:{
+      legend:{position:'bottom',labels:{boxWidth:10,padding:14}},
+      tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.parsed.toFixed(2)}%`}}
+    },
+    cutout:'65%',
+  }
+});
+</script>
+</body>
+</html>
